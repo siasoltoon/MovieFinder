@@ -1,77 +1,59 @@
 # MovieFinder
 
-Lightweight movie, TV series and anime discovery project. The current repository contains an early, deliberately small starter implementation; it is not yet the final multi-source search engine.
+Lightweight Persian (RTL) multi-source discovery for movies, TV series and anime. Built with FastAPI and Python, with a focus on low-resource computers.
 
-## Current capabilities
+## Search providers
 
-- Persian right-to-left web interface powered by FastAPI.
-- Basic title search against the Internet Archive public catalog.
-- Listing video files exposed by an item's public metadata endpoint.
-- Command-line search with TXT export for IDM-friendly link lists.
-- Manual GitHub Actions workflow to run a search and publish its TXT output as a short-lived artifact.
-- Health endpoint at `/health`.
+- **Internet Archive** — public catalog search and public video-file metadata where exposed.
+- **TVmaze** — public TV/show catalog search.
+- **TMDB** — optional metadata search; configure \`TMDB_API_KEY\`.
+- **Brave Search** — optional web discovery; configure \`BRAVE_SEARCH_API_KEY\`. Queries include known Iranian catalog domains: Filimo, Filmnet, Telewebion, Namasha, CinemaMarket and IMVBox, alongside general web results.
 
-## Legal and access boundaries
+Provider failures are isolated. Providers requiring credentials are skipped when their environment variable is absent.
 
-MovieFinder is intended to discover media that is publicly accessible and legally offered by its source. It does not bypass DRM, paywalls, authentication, or access controls, and it must not be used to obtain unauthorized copies of copyrighted works. A filename or tag such as `Uncut`, `Unrated`, or `Extended` is only metadata and does not prove that a release is complete or authentic.
+## Scope and access rules
+
+MovieFinder searches public catalogs and publicly accessible pages. It is not a universal crawler and cannot guarantee that every website or title will be found. A domain being included in web search does not imply an official integration, partnership, or guaranteed indexing. Add new services through isolated source adapters and respect each service's terms.
+
+The project does not bypass login, subscriptions, DRM, paywalls, geographic restrictions, or other access controls. Direct file URLs are shown only when the source exposes them publicly and lawfully. A filename/tag such as \`Uncut\`, \`Unrated\`, or \`Extended\` is not proof that a release is complete or authentic.
 
 ## Run locally (Python 3.12 recommended)
 
-```powershell
+\`\`\`powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000
-```
+.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt
+.\\.venv\\Scripts\\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000
+\`\`\`
 
-Open `http://127.0.0.1:8000`.
+Open \`http://127.0.0.1:8000\`.
 
-## Run a CLI search
+Optional environment variables (never commit their values):
 
-```powershell
-.\.venv\Scripts\python.exe cli_search.py "Night of the Living Dead" --output output/results.txt
-```
+\`\`\`powershell
+$env:TMDB_API_KEY="your-tmdb-key"
+$env:BRAVE_SEARCH_API_KEY="your-brave-search-key"
+\`\`\`
 
-## GitHub Actions search
+## CLI search and TXT export
 
-1. Open the repository's **Actions** tab.
-2. Select **MovieFinder search**.
-3. Choose **Run workflow** and enter a title.
-4. When the run finishes, download the `moviefinder-...` artifact from that run.
+\`\`\`powershell
+.\\.venv\\Scripts\\python.exe cli_search.py "The Matrix" --output output/results.txt
+\`\`\`
 
-Artifacts are temporary and retained for seven days. GitHub-hosted Actions runners are ephemeral; they do not provide a persistent web server after a workflow ends.
+The TXT file includes catalog result pages from all configured providers. Publicly exposed direct video-file URLs are included only for Internet Archive items.
 
-## Automated checks
+## GitHub Actions
 
-The `MovieFinder CI` workflow runs on pushes and pull requests targeting `main`. It compiles the Python modules and runs the API smoke tests with pytest.
+- **MovieFinder CI** runs compilation and automated tests on pushes and pull requests to \`main\`.
+- **MovieFinder search** runs a batch search and uploads a TXT artifact (retained for seven days).
+- **Temporary MovieFinder web preview** runs a temporary public tunnel for interactive testing. Anyone with the URL can access it while running; do not enter private data. The runner and URL disappear when the workflow ends.
 
-## Temporary interactive web preview
+For TMDB/Brave in Actions, add \`TMDB_API_KEY\` and/or \`BRAVE_SEARCH_API_KEY\` as repository Actions secrets and pass them through workflow \`env\`. Do not store keys in source files.
 
-1. Open **Actions** and select **Temporary MovieFinder web preview**.
-2. Select **Run workflow** and choose a duration from 5 to 30 minutes.
-3. Open the completed startup step or the workflow run summary to find the temporary `trycloudflare.com` URL.
-4. Open the URL in a browser to test the current web interface. Cancel the workflow to stop it early.
+## Project handoff and progress tracking
 
-**Security note:** this quick tunnel creates a public URL with no login. Anyone who has the URL can use the preview while it is running. Do not enter private information, and do not use this workflow with secrets or private data. The runner and public URL disappear when the workflow ends.
+**Always read [PROJECT_STATUS.md](PROJECT_STATUS.md) first** when continuing work in a new ChatGPT conversation. It records the implementation state, last verified tests, priorities, and exact continuation instructions. [CHANGELOG.md](CHANGELOG.md) records milestone changes. Update both after each meaningful milestone.
 
-## Repository structure
+## Roadmap
 
-```text
-.
-├── .github/workflows/search.yml
-├── app.py
-├── cli_search.py
-├── requirements.txt
-├── output/.gitkeep
-└── README.md
-```
-
-## Planned development
-
-1. Improve title matching and relevance ranking; distinguish movies, TV series, and anime.
-2. Add more legal/public metadata catalogs and source adapters.
-3. Add structured metadata (year, alternate titles, seasons/episodes, quality, codec, subtitles, and release tags) with source evidence.
-4. Add result deduplication and safe link availability checks.
-5. Add advanced filters and TXT/M3U exports.
-6. Add automated tests, CI checks, and an explicitly temporary web-preview workflow for interactive testing.
-
-The current Internet Archive integration is a prototype and may return incomplete or irrelevant catalog matches. No completeness or availability guarantee is made.
+See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the detailed, current roadmap. The current build is an early multi-source prototype, not a finished product. Remaining work includes stronger title matching and ranking, movie/series/anime filters, seasons and episodes, quality/codec/subtitle metadata, evidence-based release tags, safe link checks, robust TXT/M3U export, history, security and persistent hosting.
