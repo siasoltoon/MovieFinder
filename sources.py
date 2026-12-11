@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -7,6 +8,8 @@ from typing import Any
 from urllib.parse import quote, urlparse
 
 import requests
+
+from page_extractor import UnsafePageError, extract_page_metadata
 
 TIMEOUT = (4, 12)
 VIDEO_EXTENSIONS = (".mp4", ".mkv", ".avi", ".mov", ".mpeg", ".mpg", ".ogv", ".webm")
@@ -196,12 +199,37 @@ def search_all_sources(query: str, rows: int = 20) -> list[dict[str, Any]]:
         for future in as_completed(futures):
             try:
                 results.extend(future.result())
-            except (requests.RequestException, ValueError, KeyError, TypeError):
-                continue
+            except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+                logging.warning("MovieFinder provider %s failed: %s", futures[future], exc)
 
     unique: dict[tuple[str, str, str], dict[str, Any]] = {}
     for item in results:
         title_key = re.sub(r"[^a-z0-9\u0600-\u06ff]", "", item["title"].casefold())
         key = (title_key, str(item.get("year") or ""), item.get("site", item["source"]))
         unique.setdefault(key, item)
-    return list(unique.values())[:max(1, min(rows * 8, 120))]
+    ordered = list(unique.values())[:max(1, min(rows * 8, 120))]
+    web_items = [item for item in ordered if str(item.get("source", "")).startswith("Web discovery")]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futures = {pool.submit(extract_page_metadata, item["page"]): item for item in web_items[:6]}
+        for future in as_completed(futures):
+            item = futures[future]
+            try:
+                metadata = future.result()
+                item.update(metadata)
+                if metadata.get("technical_specs"):
+                    item.setdefault("evidence", []).append(
+                        "technical attributes extracted from publicly accessible page text"
+                    )
+            except (requests.RequestException, UnsafePageError, ValueError, OSError) as exc:
+                item["extraction_status"] = "unavailable"
+                item["extraction_note"] = str(exc)[:180]
+    return ordered
+
+
+def provider_status() -> dict[str, str]:
+    return {
+        "Internet Archive": "enabled",
+        "TVmaze": "enabled",
+        "TMDB": "enabled" if os.getenv("TMDB_API_KEY", "").strip() else "needs_api_key",
+        "Brave web discovery": "enabled" if os.getenv("BRAVE_SEARCH_API_KEY", "").strip() else "needs_api_key",
+    }
