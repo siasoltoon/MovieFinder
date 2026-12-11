@@ -1,0 +1,38 @@
+name: MovieFinder search
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Title to search in public/licensed catalogs"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Search and export TXT
+        env:
+          SEARCH_TITLE: ${{ inputs.title }}
+          RUN_ID: ${{ github.run_id }}
+        run: python cli_search.py "$SEARCH_TITLE" --output "output/$RUN_ID.txt"
+      - name: Upload search results
+        uses: actions/upload-artifact@v4
+        with:
+          name: moviefinder-${{ github.run_id }}
+          path: output/*.txt
+          if-no-files-found: error
+          retention-days: 7
