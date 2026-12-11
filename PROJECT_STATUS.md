@@ -64,10 +64,11 @@
 - فایل `page_extractor.py` واکشی محدود HTML عمومی را انجام می‌دهد؛ title/description، Open Graph، JSON-LD و سرنخ‌های ساده رزولوشن، codec، حجم، زبان، subtitle و edition را استخراج می‌کند.
 - در هر جست‌وجو حداکثر شش نتیجه وب برتر واکشی می‌شوند؛ سه worker، timeout کوتاه و سقف پاسخ ۱ مگابایت.
 - URLهای localhost/private/reserved، credential در URL، redirect به مقصد ناامن، محتوای غیر HTML و پاسخ حجیم رد می‌شوند. این guard جایگزین ممیزی امنیتی مستقل یا حفاظت کامل در برابر DNS rebinding نیست.
-- UI شواهد و مشخصات استخراج‌شده را نشان می‌دهد. providerهای فاقد کلید اختیاری در API status گزارش می‌شوند و رابط به تنظیم کلید Brave اشاره می‌کند.
+- UI نتایج را در سه گروه اشتراکی/پولی، احتمالاً رایگان و نامشخص نمایش می‌دهد؛ شواهد و مشخصات استخراج‌شده را نشان می‌دهد. providerهای فاقد کلید اختیاری در API status گزارش می‌شوند و رابط به تنظیم کلید Brave اشاره می‌کند.
 - برچسب‌های free/paid و censored/uncensored فقط claim با confidence پایین هستند؛ مرزبندی واژه‌های انگلیسی برای کاهش false positive اضافه شده است.
 - لینک مستقیم IA فقط وقتی ارائه می‌شود که license URL با CC0، Public Domain Mark، CC BY یا CC BY-SA مطابقت کند. این allowlist محافظه‌کارانه است و به‌تنهایی تضمین حقوقی جامع نیست.
-- تست‌های mock برای استخراج HTML/JSON-LD، SSRF، redirect، content type، body size و محدودیت مجوز دانلود اضافه شده‌اند.
+- تست‌های mock برای استخراج HTML/JSON-LD، SSRF، redirect، content type، body size، محدودیت مجوز دانلود و وضعیت provider اضافه شده‌اند.
+- CI اکنون `page_extractor.py` را نیز compile می‌کند؛ نتیجه اجرای جدید پس از commit تست‌ها باید بررسی و در این فایل ثبت شود.
 
 ## اولویت‌های بعدی
 1. بررسی نتیجه CI مرحله استخراج صفحه و رفع هر خطا.
