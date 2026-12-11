@@ -55,7 +55,7 @@ def test_archive_download_links_require_an_open_license(monkeypatch):
         "metadata": {"licenseurl": "https://creativecommons.org/licenses/by/4.0/"},
         "files": [
             {"name": "allowed.mp4", "size": "100", "format": "MPEG4"},
-            {"name": "unknown-rights.mkv", "size": "200", "format": "Matroska"},
+            {"name": "second-licensed-file.mkv", "size": "200", "format": "Matroska"},
         ],
     }
     monkeypatch.setattr(movie_app.SESSION, "get", lambda *args, **kwargs: MetadataResponse(metadata))
