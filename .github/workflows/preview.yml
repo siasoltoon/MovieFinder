@@ -1,0 +1,99 @@
+name: Temporary MovieFinder web preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_minutes:
+        description: "How long to keep the temporary public preview online (5–30 minutes)"
+        required: true
+        default: "20"
+        type: choice
+        options:
+          - "5"
+          - "10"
+          - "15"
+          - "20"
+          - "25"
+          - "30"
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install application dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Start MovieFinder
+        shell: bash
+        run: |
+          set -euo pipefail
+          nohup python -m uvicorn app:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/moviefinder.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/moviefinder.pid"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health >/dev/null; then
+              echo "MovieFinder is healthy."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/moviefinder.log"
+          echo "MovieFinder did not start in time." >&2
+          exit 1
+      - name: Install Cloudflare Tunnel client
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
+            --output "$RUNNER_TEMP/cloudflared"
+          chmod +x "$RUNNER_TEMP/cloudflared"
+      - name: Open temporary public tunnel
+        shell: bash
+        env:
+          PREVIEW_MINUTES: ${{ inputs.duration_minutes }}
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/cloudflared" tunnel --url http://127.0.0.1:8000 --no-autoupdate \
+            --logfile "$RUNNER_TEMP/cloudflared.log" --loglevel info &
+          echo $! > "$RUNNER_TEMP/cloudflared.pid"
+          PREVIEW_URL=""
+          for attempt in $(seq 1 60); do
+            PREVIEW_URL=$(grep -Eo 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/cloudflared.log" | head -n 1 || true)
+            if [ -n "$PREVIEW_URL" ]; then break; fi
+            if ! kill -0 "$(cat "$RUNNER_TEMP/cloudflared.pid")" 2>/dev/null; then
+              cat "$RUNNER_TEMP/cloudflared.log"
+              echo "Cloudflare tunnel exited unexpectedly." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          if [ -z "$PREVIEW_URL" ]; then
+            cat "$RUNNER_TEMP/cloudflared.log"
+            echo "Could not obtain a temporary preview URL." >&2
+            exit 1
+          fi
+          echo "=================================================="
+          echo "TEMPORARY PUBLIC PREVIEW: $PREVIEW_URL"
+          echo "This URL is public. Share it only with people you trust."
+          echo "The preview will stop after ${PREVIEW_MINUTES} minutes or when this workflow is cancelled."
+          echo "=================================================="
+          echo "PREVIEW_URL=$PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "Duration: ${PREVIEW_MINUTES} minutes" >> "$GITHUB_STEP_SUMMARY"
+          echo "The URL is public; do not enter private information." >> "$GITHUB_STEP_SUMMARY"
+          sleep "$((PREVIEW_MINUTES * 60))"
+      - name: Stop temporary services
+        if: always()
+        shell: bash
+        run: |
+          for pidfile in "$RUNNER_TEMP/cloudflared.pid" "$RUNNER_TEMP/moviefinder.pid"; do
+            if [ -f "$pidfile" ]; then kill "$(cat "$pidfile")" 2>/dev/null || true; fi
+          done
