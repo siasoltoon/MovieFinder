@@ -33,7 +33,7 @@ def test_search_rejects_too_short_query():
 
 
 def test_files_endpoint_rejects_invalid_identifier():
-    response = client.get("/api/item/invalid%2Fidentifier/files")
+    response = client.get("/api/item/bad!identifier/files")
     assert response.status_code == 200
     assert response.json()["files"] == []
     assert response.json()["error"]
