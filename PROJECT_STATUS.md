@@ -69,7 +69,7 @@
 - برچسب‌های free/paid و censored/uncensored فقط claim با confidence پایین هستند؛ مرزبندی واژه‌های انگلیسی برای کاهش false positive اضافه شده است.
 - لینک مستقیم IA فقط وقتی ارائه می‌شود که license URL با CC0، Public Domain Mark، CC BY یا CC BY-SA مطابقت کند. این allowlist محافظه‌کارانه است و به‌تنهایی تضمین حقوقی جامع نیست.
 - تست‌های mock برای استخراج HTML/JSON-LD، SSRF، redirect، robots.txt، content type، body size، محدودیت مجوز دانلود و وضعیت provider اضافه شده‌اند.
-- CI اکنون `page_extractor.py` را نیز compile می‌کند؛ نتیجه اجرای جدید پس از commit تست‌ها باید بررسی و در این فایل ثبت شود.
+- CI اکنون `page_extractor.py` را نیز compile می‌کند؛ اجرای #57 با موفقیت پایان یافت: ۲۶ تست passed و compileall موفق بود. یک هشدار deprecation از ترکیب Starlette TestClient/httpx باقی است و مانع CI نیست.
 
 ## اولویت‌های بعدی
 1. بررسی نتیجه CI مرحله استخراج صفحه و رفع هر خطا.
