@@ -57,3 +57,25 @@ def test_web_discovery_searches_broad_web_not_only_fixed_domains():
     assert any("where to watch" in query for query, _ in queries)
     assert any("فیلم" in query for query, _ in queries)
     assert all("site:" not in query for query, _ in queries)
+
+
+def test_classifier_uses_word_boundaries_for_english_terms():
+    result = sources._classify_web_result(
+        "https://example.test/buyer-guide",
+        "Freezer buying guide",
+        "A buyer discusses a premium-free product",
+    )
+    assert result["access_model"] == "unknown"
+    assert result["version_status"] == "unknown"
+    assert result["classification_confidence"] == "none"
+
+
+def test_classifier_marks_snippet_evidence_as_low_confidence():
+    result = sources._classify_web_result(
+        "https://example.test/title",
+        "Watch free online",
+        "Uncut edition",
+    )
+    assert result["access_model"] == "possibly_free"
+    assert result["version_status"] == "uncensored_claim"
+    assert result["classification_confidence"] == "low"
