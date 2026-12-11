@@ -1,59 +1,55 @@
 # MovieFinder
 
-Lightweight Persian (RTL) multi-source discovery for movies, TV series and anime. Built with FastAPI and Python, with a focus on low-resource computers.
+Lightweight Persian (RTL) movie, series and anime discovery. The goal is to search the indexed public web automatically for each title, not require the user to maintain a list of websites.
 
-## Search providers
+## How discovery works
 
-- **Internet Archive** — public catalog search and public video-file metadata where exposed.
-- **TVmaze** — public TV/show catalog search.
-- **TMDB** — optional metadata search; configure \`TMDB_API_KEY\`.
-- **Brave Search** — optional web discovery; configure \`BRAVE_SEARCH_API_KEY\`. Queries include known Iranian catalog domains: Filimo, Filmnet, Telewebion, Namasha, CinemaMarket and IMVBox, alongside general web results.
+For each title, MovieFinder runs several title-specific web searches through the configured web search provider. Queries cover global streaming availability, official viewing/rental options, Persian-language pages, public-domain/open-licence sources, and release/version information. Results from any indexed domain can appear; Iranian services are examples, not an allowlist or a manually maintained source catalogue.
 
-Provider failures are isolated. Providers requiring credentials are skipped when their environment variable is absent.
+Current metadata providers:
+- **Internet Archive** — public catalogue and exposed file metadata.
+- **TVmaze** — public TV/show catalogue.
+- **TMDB** — optional metadata provider; configure `TMDB_API_KEY`.
+- **Brave Search** — optional broad web discovery provider; configure `BRAVE_SEARCH_API_KEY`.
 
-## Scope and access rules
+The web discovery result includes cautious labels:
+- Access model: `possibly_free`, `subscription_or_paid`, or `unknown`.
+- Version claim: `uncensored_claim`, `censored_claim`, or `unknown`.
+- Evidence text explaining which snippet terms triggered the label.
 
-MovieFinder searches public catalogs and publicly accessible pages. It is not a universal crawler and cannot guarantee that every website or title will be found. A domain being included in web search does not imply an official integration, partnership, or guaranteed indexing. Add new services through isolated source adapters and respect each service's terms.
+These are discovery hints, not verified facts. A search snippet cannot prove a site is free, that a file is actually uncensored, or that a download is authorized. The user must be shown the source page and evidence. Direct media-file URLs are currently extracted only from Internet Archive public metadata.
 
-The project does not bypass login, subscriptions, DRM, paywalls, geographic restrictions, or other access controls. Direct file URLs are shown only when the source exposes them publicly and lawfully. A filename/tag such as \`Uncut\`, \`Unrated\`, or \`Extended\` is not proof that a release is complete or authentic.
+## Important limits
+
+No search engine indexes every website or every page. Some sites block crawlers, require login, are not indexed, or expose catalog data only through licensed partner APIs. MovieFinder therefore searches broadly across the configured provider's public index; it cannot truthfully promise “all websites”.
+
+The project does not bypass login, subscriptions, DRM, paywalls, geographic restrictions, or other access controls. It only provides direct file URLs where the source exposes them publicly and lawfully. A page saying “free” is not proof of permission to download or redistribute copyrighted content. Uncut/Unrated/Extended tags are claims until independently verified against reliable edition/runtime metadata.
 
 ## Run locally (Python 3.12 recommended)
 
-\`\`\`powershell
+```powershell
 py -3.12 -m venv .venv
-.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt
-.\\.venv\\Scripts\\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000
-\`\`\`
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
 
-Open \`http://127.0.0.1:8000\`.
+Open `http://127.0.0.1:8000`.
 
 Optional environment variables (never commit their values):
 
-\`\`\`powershell
+```powershell
 $env:TMDB_API_KEY="your-tmdb-key"
 $env:BRAVE_SEARCH_API_KEY="your-brave-search-key"
-\`\`\`
+```
 
-## CLI search and TXT export
+## CLI and GitHub Actions
 
-\`\`\`powershell
-.\\.venv\\Scripts\\python.exe cli_search.py "The Matrix" --output output/results.txt
-\`\`\`
+```powershell
+.\.venv\Scripts\python.exe cli_search.py "The Matrix" --output output/results.txt
+```
 
-The TXT file includes catalog result pages from all configured providers. Publicly exposed direct video-file URLs are included only for Internet Archive items.
+GitHub Actions can run batch search and upload a TXT artifact. A separate temporary preview workflow is for short-lived interactive testing; its public URL is accessible to anyone who has it and disappears when the job ends. Do not enter private data.
 
-## GitHub Actions
+## Project handoff
 
-- **MovieFinder CI** runs compilation and automated tests on pushes and pull requests to \`main\`.
-- **MovieFinder search** runs a batch search and uploads a TXT artifact (retained for seven days).
-- **Temporary MovieFinder web preview** runs a temporary public tunnel for interactive testing. Anyone with the URL can access it while running; do not enter private data. The runner and URL disappear when the workflow ends.
-
-For TMDB/Brave in Actions, add \`TMDB_API_KEY\` and/or \`BRAVE_SEARCH_API_KEY\` as repository Actions secrets and pass them through workflow \`env\`. Do not store keys in source files.
-
-## Project handoff and progress tracking
-
-**Always read [PROJECT_STATUS.md](PROJECT_STATUS.md) first** when continuing work in a new ChatGPT conversation. It records the implementation state, last verified tests, priorities, and exact continuation instructions. [CHANGELOG.md](CHANGELOG.md) records milestone changes. Update both after each meaningful milestone.
-
-## Roadmap
-
-See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the detailed, current roadmap. The current build is an early multi-source prototype, not a finished product. Remaining work includes stronger title matching and ranking, movie/series/anime filters, seasons and episodes, quality/codec/subtitle metadata, evidence-based release tags, safe link checks, robust TXT/M3U export, history, security and persistent hosting.
+Read [PROJECT_STATUS.md](PROJECT_STATUS.md) first when continuing in a new ChatGPT conversation. [CHANGELOG.md](CHANGELOG.md) records milestone changes. Update both after every meaningful implementation milestone.
