@@ -14,15 +14,24 @@ def main() -> None:
     lines = [
         f"# MovieFinder results for: {args.title}",
         "# Catalog pages from all configured sources.",
-        "# Direct file URLs are included only when publicly exposed by Internet Archive.",
+        "# Direct URLs are included only when a recognized open licence is declared.",
     ]
     for item in results:
         lines.extend(["", f"## {item['title']} ({item.get('source', 'unknown')})", item["page"]])
+        if item.get("evidence"):
+            lines.append("# Evidence: " + "; ".join(item["evidence"]))
+        if item.get("access_model"):
+            lines.append("# Access claim: " + item["access_model"])
+        if item.get("version_status"):
+            lines.append("# Version claim: " + item["version_status"])
         if item.get("source") != "Internet Archive":
             continue
         try:
             for media_file in get_public_files(item["identifier"]):
-                lines.append(media_file["url"])
+                if media_file.get("download_allowed") and media_file.get("url"):
+                    lines.append(media_file["url"])
+                else:
+                    lines.append(f"# Direct URL withheld (licence not verified): {media_file['name']}")
         except Exception as exc:
             lines.append(f"# File metadata unavailable: {type(exc).__name__}")
 
