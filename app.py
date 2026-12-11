@@ -31,7 +31,7 @@ def get_public_files(identifier: str) -> list[dict[str, Any]]:
     extensions = (".mp4", ".mkv", ".avi", ".mov", ".mpeg", ".mpg", ".ogv", ".webm")
     for item in metadata.get("files", []):
         name = item.get("name", "")
-        if not name or item.get("private") == "true":
+        if not name or str(item.get("private", "")).lower() == "true":
             continue
         if not name.lower().endswith(extensions):
             continue
@@ -82,11 +82,11 @@ status.textContent='در حال جست‌وجو...';results.replaceChildren();bu
 try{const r=await fetch('/api/search?q='+encodeURIComponent(q));const data=await r.json();if(!r.ok||data.error)throw new Error(data.error||'خطا در دریافت نتایج');
 status.textContent=data.results.length+' نتیجه پیدا شد';const missing=Object.entries(data.providers||{}).filter(([name,state])=>state==='needs_api_key').map(([name])=>name);if(missing.length){status.textContent+=' | برای پوشش گسترده وب، کلید Brave را در GitHub Secrets تنظیم کن؛ TMDB هم اختیاری است.'}
 const accessLabels={subscription_or_paid:'اشتراکی / پولی (ادعای صفحه)',possibly_free:'احتمالاً رایگان (مجوز تأیید نشده)',unknown:'نامشخص'};
-const versionLabels={uncensored_claim:'ادعای بدون سانسور',censored_claim:'ادعای سانسورشده',unknown:'نامشخص'};
+const versionLabels={uncensored_claim:'ادعای بدون سانسور',censored_claim:'ادعای سانسورشده',unknown:'نامشخص'};const groups={subscription_or_paid:document.createElement('div'),possibly_free:document.createElement('div'),unknown:document.createElement('div')};const groupTitles={subscription_or_paid:'سایت‌های اشتراکی یا پولی (بر اساس شواهد صفحه)',possibly_free:'سایت‌های احتمالاً رایگان (مجوز دانلود تأیید نشده)',unknown:'سایت‌های با وضعیت نامشخص'};
 for(const x of data.results){const card=document.createElement('section');card.className='card';const title=document.createElement('b');title.textContent=x.title+(x.year?' ('+x.year+')':'');card.append(title,document.createElement('br'));
 const source=document.createElement('p');source.className='muted';source.textContent='منبع: '+(x.source||'نامشخص')+' | نوع: '+(x.kind||'نامشخص');card.append(source);const labels=document.createElement('p');labels.className='muted';labels.textContent='دسترسی: '+(accessLabels[x.access_model]||accessLabels.unknown)+' | وضعیت نسخه: '+(versionLabels[x.version_status]||versionLabels.unknown);card.append(labels);const link=document.createElement('a');link.href=x.page;link.target='_blank';link.rel='noopener noreferrer';link.textContent='صفحه منبع';card.append(link);
 const desc=document.createElement('p');desc.textContent=typeof x.page_description==='string'&&x.page_description?x.page_description.slice(0,260):(typeof x.description==='string'?x.description.slice(0,260):'');card.append(desc);if(Array.isArray(x.evidence)&&x.evidence.length){const ev=document.createElement('small');ev.className='muted';ev.textContent='شواهد: '+x.evidence.join('؛ ');card.append(ev)}if(x.technical_specs&&Object.keys(x.technical_specs).length){const specs=document.createElement('p');specs.className='muted';specs.textContent='مشخصات شناسایی‌شده: '+Object.entries(x.technical_specs).map(([k,v])=>k+': '+v).join(' | ');card.append(specs)}
-if(x.source==='Internet Archive'){const btn=document.createElement('button');btn.textContent='بررسی فایل‌های عمومی';btn.addEventListener('click',()=>getFiles(x.identifier,card,btn));card.append(btn)}results.append(card)}}
+if(x.source==='Internet Archive'){const btn=document.createElement('button');btn.textContent='بررسی فایل‌های عمومی';btn.addEventListener('click',()=>getFiles(x.identifier,card,btn));card.append(btn)}const groupKey=groups[x.access_model]?x.access_model:'unknown';groups[groupKey].append(card)}for(const key of ['subscription_or_paid','possibly_free','unknown']){if(groups[key].childElementCount){const heading=document.createElement('h2');heading.textContent=groupTitles[key];results.append(heading,groups[key])}}}
 catch(e){status.textContent='خطا در جست‌وجو: '+e.message}finally{button.disabled=false}}
 async function getFiles(id,card,button){button.disabled=true;let box=card.querySelector('.files');if(!box){box=document.createElement('div');box.className='files';card.append(box)}box.textContent='در حال بررسی...';
 try{const r=await fetch('/api/item/'+encodeURIComponent(id)+'/files');const data=await r.json();if(!r.ok||data.error)throw new Error(data.error||'خطا در دریافت فایل‌ها');box.replaceChildren();
