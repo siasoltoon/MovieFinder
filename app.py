@@ -80,7 +80,7 @@ async function runSearch(){const q=document.getElementById('q').value.trim();if(
 const status=document.getElementById('status'),results=document.getElementById('results'),button=document.getElementById('search-button');
 status.textContent='در حال جست‌وجو...';results.replaceChildren();button.disabled=true;
 try{const r=await fetch('/api/search?q='+encodeURIComponent(q));const data=await r.json();if(!r.ok||data.error)throw new Error(data.error||'خطا در دریافت نتایج');
-status.textContent=data.results.length+' نتیجه پیدا شد';
+status.textContent=data.results.length+' نتیجه پیدا شد';const missing=Object.entries(data.providers||{}).filter(([name,state])=>state==='needs_api_key').map(([name])=>name);if(missing.length){status.textContent+=' | برای پوشش گسترده وب، کلید Brave را در GitHub Secrets تنظیم کن؛ TMDB هم اختیاری است.'}
 const accessLabels={subscription_or_paid:'اشتراکی / پولی (ادعای صفحه)',possibly_free:'احتمالاً رایگان (مجوز تأیید نشده)',unknown:'نامشخص'};
 const versionLabels={uncensored_claim:'ادعای بدون سانسور',censored_claim:'ادعای سانسورشده',unknown:'نامشخص'};
 for(const x of data.results){const card=document.createElement('section');card.className='card';const title=document.createElement('b');title.textContent=x.title+(x.year?' ('+x.year+')':'');card.append(title,document.createElement('br'));
