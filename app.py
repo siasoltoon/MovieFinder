@@ -6,6 +6,8 @@ import requests
 from fastapi import FastAPI, Query
 from fastapi.responses import HTMLResponse
 
+from sources import search_all_sources
+
 APP_TITLE = "MovieFinder"
 IA_SEARCH = "https://archive.org/advancedsearch.php"
 IA_METADATA = "https://archive.org/metadata/"
@@ -16,30 +18,8 @@ app = FastAPI(title=APP_TITLE)
 
 
 def search_archive(query: str, rows: int = 12) -> list[dict[str, Any]]:
-    """Search the Internet Archive catalog for publicly indexed movie media."""
-    params = {
-        "q": f'title:({query}) AND mediatype:(movies)',
-        "fl[]": ["identifier", "title", "year", "mediatype", "description"],
-        "rows": max(1, min(rows, 30)),
-        "page": 1,
-        "output": "json",
-    }
-    response = SESSION.get(IA_SEARCH, params=params, timeout=25)
-    response.raise_for_status()
-    docs = response.json().get("response", {}).get("docs", [])
-    results = []
-    for doc in docs:
-        identifier = doc.get("identifier")
-        if not identifier:
-            continue
-        results.append({
-            "identifier": identifier,
-            "title": doc.get("title") or identifier,
-            "year": doc.get("year"),
-            "description": doc.get("description", ""),
-            "page": f"https://archive.org/details/{identifier}",
-        })
-    return results
+    """Search all configured public catalog providers, not only Internet Archive."""
+    return search_all_sources(query, rows=rows)
 
 
 def get_public_files(identifier: str) -> list[dict[str, Any]]:
@@ -77,8 +57,8 @@ button:disabled{opacity:.55;cursor:wait}.card{background:#182438;border:1px soli
 a{color:#83b4ff}.notice{background:#2b2630;padding:14px;border-radius:10px;line-height:1.8}
 @media(max-width:520px){body{padding:14px}form{flex-direction:column}}
 </style></head><body><main>
-<h1>🎬 MovieFinder</h1><div class="muted">جست‌وجوی کاتالوگ رسانه‌های آزاد و دارای مجوز</div>
-<div class="notice">نسخه آغازین فقط منابع عمومی و دارای مجوز را بررسی می‌کند. برچسب‌هایی مانند Uncut یا Extended به‌تنهایی کامل‌بودن نسخه را اثبات نمی‌کنند.</div>
+<h1>🎬 MovieFinder</h1><div class="muted">جست‌وجوی چندمنبعی فیلم، سریال و انیمه</div>
+<div class="notice">MovieFinder چند کاتالوگ عمومی و منابع وب را بررسی می‌کند. برخی منابع به کلید API نیاز دارند؛ راهنمای تنظیم در README است. برچسب‌هایی مانند Uncut یا Extended به‌تنهایی کامل‌بودن نسخه را اثبات نمی‌کنند.</div>
 <form id="search-form"><input id="q" placeholder="نام فیلم یا اثر را وارد کن..." minlength="2" maxlength="120" required><button id="search-button">جست‌وجو</button></form>
 <div id="status" class="muted" role="status" aria-live="polite"></div><div id="results"></div>
 <script>
@@ -90,9 +70,9 @@ status.textContent='در حال جست‌وجو...';results.replaceChildren();bu
 try{const r=await fetch('/api/search?q='+encodeURIComponent(q));const data=await r.json();if(!r.ok||data.error)throw new Error(data.error||'خطا در دریافت نتایج');
 status.textContent=`${data.results.length} نتیجه پیدا شد`;
 for(const x of data.results){const card=document.createElement('section');card.className='card';const title=document.createElement('b');title.textContent=x.title+(x.year?' ('+x.year+')':'');card.append(title,document.createElement('br'));
-const link=document.createElement('a');link.href=x.page;link.target='_blank';link.rel='noopener noreferrer';link.textContent='صفحه منبع';card.append(link);
+const source=document.createElement('p');source.className='muted';source.textContent='منبع: '+(x.source||'نامشخص')+' | نوع: '+(x.kind||'نامشخص');card.append(source);\nconst link=document.createElement('a');link.href=x.page;link.target='_blank';link.rel='noopener noreferrer';link.textContent='صفحه منبع';card.append(link);
 const desc=document.createElement('p');desc.textContent=typeof x.description==='string'?x.description.slice(0,260):'';card.append(desc);
-const btn=document.createElement('button');btn.textContent='بررسی فایل‌های عمومی';btn.addEventListener('click',()=>getFiles(x.identifier,card,btn));card.append(btn);results.append(card)}}
+if(x.source==='Internet Archive'){const btn=document.createElement('button');btn.textContent='بررسی فایل‌های عمومی';btn.addEventListener('click',()=>getFiles(x.identifier,card,btn));card.append(btn)}results.append(card)}}
 catch(e){status.textContent='خطا در جست‌وجو: '+e.message}finally{button.disabled=false}}
 async function getFiles(id,card,button){button.disabled=true;let box=card.querySelector('.files');if(!box){box=document.createElement('div');box.className='files';card.append(box)}box.textContent='در حال بررسی...';
 try{const r=await fetch('/api/item/'+encodeURIComponent(id)+'/files');const data=await r.json();if(!r.ok||data.error)throw new Error(data.error||'خطا در دریافت فایل‌ها');box.replaceChildren();
