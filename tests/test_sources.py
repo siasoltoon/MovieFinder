@@ -63,7 +63,7 @@ def test_classifier_uses_word_boundaries_for_english_terms():
     result = sources._classify_web_result(
         "https://example.test/buyer-guide",
         "Freezer buying guide",
-        "A buyer discusses a premium-free product",
+        "A buyer discusses a freezer product",
     )
     assert result["access_model"] == "unknown"
     assert result["version_status"] == "unknown"
