@@ -4,7 +4,7 @@ import os
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import requests
 
@@ -15,7 +15,7 @@ IRANIAN_CATALOG_DOMAINS = (
     "cinemamarket.ir", "imvbox.com",
 )
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "MovieFinder/0.2 (+https://github.com/siasoltoon/MovieFinder)"})
+SESSION.headers.update({"User-Agent": "MovieFinder/0.3 (+https://github.com/siasoltoon/MovieFinder)"})
 
 
 def _kind(value: str | None) -> str:
@@ -35,6 +35,42 @@ def _result(source: str, title: str, page: str, *, year: Any = None,
         "page": page,
         "source": source,
         "kind": kind,
+        "access_model": "unknown",
+        "version_status": "unknown",
+        "evidence": [],
+    }
+
+
+def _classify_web_result(url: str, title: str, description: str) -> dict[str, Any]:
+    """Conservative labels based on search snippets; these are leads, not verification."""
+    text = f"{title} {description} {url}".casefold()
+    host = (urlparse(url).hostname or "").lower()
+    evidence: list[str] = []
+    paid = ("subscription", "subscribe", "premium", "rent", "buy", "اشتراک", "خرید اشتراک", "خرید")
+    free = ("free", "free with ads", "watch free", "رایگان", "تماشای رایگان")
+    if any(word in text for word in paid):
+        access = "subscription_or_paid"
+        evidence.append("search snippet mentions payment/subscription")
+    elif any(word in text for word in free):
+        access = "possibly_free"
+        evidence.append("search snippet mentions free access; licence not verified")
+    else:
+        access = "unknown"
+    uncensored = ("uncut", "unrated", "extended cut", "director's cut", "without censorship", "بدون سانسور")
+    censored = ("censored", "edited version", "سانسور شده", "نسخه سانسور")
+    if any(word in text for word in uncensored):
+        version = "uncensored_claim"
+        evidence.append("page/snippet claims uncut or uncensored; not independently verified")
+    elif any(word in text for word in censored):
+        version = "censored_claim"
+        evidence.append("page/snippet claims edited/censored")
+    else:
+        version = "unknown"
+    return {
+        "access_model": access,
+        "version_status": version,
+        "evidence": evidence,
+        "site": host,
     }
 
 
@@ -109,20 +145,26 @@ def search_tmdb(query: str, rows: int = 20) -> list[dict[str, Any]]:
     return output
 
 
+def _web_queries(query: str) -> list[tuple[str, str]]:
+    """Broad, title-specific discovery queries; no manually maintained site directory required."""
+    return [
+        (f'"{query}" where to watch streaming availability', "Global availability"),
+        (f'"{query}" official streaming rent buy free legal', "Legal viewing options"),
+        (f'"{query}" فیلم سریال تماشا آنلاین پخش قانونی', "Persian web discovery"),
+        (f'"{query}" public domain creative commons download', "Public-domain and open-licence sources"),
+        (f'"{query}" uncut unrated extended edition runtime', "Release/version information"),
+    ]
+
+
 def search_brave_web(query: str, rows: int = 20) -> list[dict[str, Any]]:
-    """Optional web discovery for official catalogs, including Iranian services."""
+    """Discover pages across the indexed public web; Brave API key is optional."""
     api_key = os.getenv("BRAVE_SEARCH_API_KEY", "").strip()
     if not api_key:
         return []
     headers = {"Accept": "application/json", "X-Subscription-Token": api_key}
-    domain_query = " OR ".join(f"site:{domain}" for domain in IRANIAN_CATALOG_DOMAINS)
-    searches = [
-        (f'"{query}" film OR series OR anime', "Web search"),
-        (f'"{query}" ({domain_query})', "Iranian web catalogs"),
-    ]
     output: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for search_query, label in searches:
+    for search_query, label in _web_queries(query):
         response = SESSION.get(
             "https://api.search.brave.com/res/v1/web/search",
             params={"q": search_query, "count": min(rows, 20), "safesearch": "moderate"},
@@ -134,15 +176,19 @@ def search_brave_web(query: str, rows: int = 20) -> list[dict[str, Any]]:
             if not url.startswith("https://") or url in seen:
                 continue
             seen.add(url)
-            output.append(_result(
-                f"Brave {label}", item.get("title", "Web result"), url,
-                description=item.get("description", ""), kind="unknown", identifier=url,
-            ))
-    return output[:rows * 2]
+            title = item.get("title", "Web result")
+            description = item.get("description", "")
+            normalized = _result(
+                f"Web discovery — {label}", title, url,
+                description=description, kind="unknown", identifier=url,
+            )
+            normalized.update(_classify_web_result(url, title, description))
+            output.append(normalized)
+    return output[:rows * len(_web_queries(query))]
 
 
 def search_all_sources(query: str, rows: int = 20) -> list[dict[str, Any]]:
-    """Search available public catalogs concurrently; a failed provider won't block others."""
+    """Search metadata catalogs and broad web discovery concurrently; isolate provider failures."""
     providers = (search_internet_archive, search_tvmaze, search_tmdb, search_brave_web)
     results: list[dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=len(providers)) as pool:
@@ -153,9 +199,9 @@ def search_all_sources(query: str, rows: int = 20) -> list[dict[str, Any]]:
             except (requests.RequestException, ValueError, KeyError, TypeError):
                 continue
 
-    unique: dict[tuple[str, str], dict[str, Any]] = {}
+    unique: dict[tuple[str, str, str], dict[str, Any]] = {}
     for item in results:
         title_key = re.sub(r"[^a-z0-9\u0600-\u06ff]", "", item["title"].casefold())
-        key = (title_key, str(item.get("year") or ""))
+        key = (title_key, str(item.get("year") or ""), item.get("site", item["source"]))
         unique.setdefault(key, item)
-    return list(unique.values())[:max(1, min(rows * len(providers), 80))]
+    return list(unique.values())[:max(1, min(rows * 8, 120))]
