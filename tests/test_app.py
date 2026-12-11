@@ -74,3 +74,21 @@ def test_archive_files_without_license_do_not_expose_direct_urls(monkeypatch):
     files = movie_app.get_public_files("public-item")
     assert files[0]["download_allowed"] is False
     assert "url" not in files[0]
+
+
+def test_noncommercial_creative_commons_does_not_get_direct_link(monkeypatch):
+    metadata = {
+        "metadata": {"licenseurl": "https://creativecommons.org/licenses/by-nc-sa/4.0/"},
+        "files": [{"name": "restricted.mp4", "size": "100", "format": "MPEG4"}],
+    }
+    monkeypatch.setattr(movie_app.SESSION, "get", lambda *args, **kwargs: MetadataResponse(metadata))
+    files = movie_app.get_public_files("public-item")
+    assert files[0]["download_allowed"] is False
+    assert "url" not in files[0]
+
+
+def test_search_api_reports_provider_configuration(monkeypatch):
+    monkeypatch.setattr(movie_app, "search_archive", lambda query: [])
+    monkeypatch.setattr(movie_app, "provider_status", lambda: {"Brave web discovery": "needs_api_key"})
+    response = client.get("/api/search", params={"q": "Example"})
+    assert response.json()["providers"]["Brave web discovery"] == "needs_api_key"
