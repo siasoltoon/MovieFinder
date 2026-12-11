@@ -49,29 +49,39 @@ def _classify_web_result(url: str, title: str, description: str) -> dict[str, An
     text = f"{title} {description} {url}".casefold()
     host = (urlparse(url).hostname or "").lower()
     evidence: list[str] = []
+    def contains_phrase(phrases: tuple[str, ...]) -> bool:
+        for phrase in phrases:
+            if re.fullmatch(r"[a-z0-9][a-z0-9 '\-]*", phrase):
+                if re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", text):
+                    return True
+            elif phrase in text:
+                return True
+        return False
+
     paid = ("subscription", "subscribe", "premium", "rent", "buy", "اشتراک", "خرید اشتراک", "خرید")
     free = ("free", "free with ads", "watch free", "رایگان", "تماشای رایگان")
-    if any(word in text for word in paid):
+    if contains_phrase(paid):
         access = "subscription_or_paid"
-        evidence.append("search snippet mentions payment/subscription")
-    elif any(word in text for word in free):
+        evidence.append("search result contains a payment/subscription phrase")
+    elif contains_phrase(free):
         access = "possibly_free"
-        evidence.append("search snippet mentions free access; licence not verified")
+        evidence.append("search result claims free access; licence is not verified")
     else:
         access = "unknown"
     uncensored = ("uncut", "unrated", "extended cut", "director's cut", "without censorship", "بدون سانسور")
     censored = ("censored", "edited version", "سانسور شده", "نسخه سانسور")
-    if any(word in text for word in uncensored):
+    if contains_phrase(uncensored):
         version = "uncensored_claim"
-        evidence.append("page/snippet claims uncut or uncensored; not independently verified")
-    elif any(word in text for word in censored):
+        evidence.append("search result claims an uncut/uncensored edition; file/runtime is not verified")
+    elif contains_phrase(censored):
         version = "censored_claim"
-        evidence.append("page/snippet claims edited/censored")
+        evidence.append("search result claims an edited/censored edition")
     else:
         version = "unknown"
     return {
         "access_model": access,
         "version_status": version,
+        "classification_confidence": "low" if evidence else "none",
         "evidence": evidence,
         "site": host,
     }
