@@ -168,10 +168,10 @@ def extract_page_metadata(url: str, *, session: requests.Session | None = None) 
     current = _validate_public_url(url)
     response = None
     try:
-        if not _robots_allow(current, client):
-            raise UnsafePageError("robots.txt does not allow this page to be fetched.")
         for hop in range(MAX_REDIRECTS + 1):
             _validate_public_url(current)
+            if not _robots_allow(current, client):
+                raise UnsafePageError("robots.txt does not allow this page to be fetched.")
             response = client.get(
                 current, headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml"},
                 timeout=TIMEOUT, allow_redirects=False, stream=True,
