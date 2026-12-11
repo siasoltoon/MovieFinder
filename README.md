@@ -40,6 +40,19 @@ Open `http://127.0.0.1:8000`.
 
 Artifacts are temporary and retained for seven days. GitHub-hosted Actions runners are ephemeral; they do not provide a persistent web server after a workflow ends.
 
+## Automated checks
+
+The `MovieFinder CI` workflow runs on pushes and pull requests targeting `main`. It compiles the Python modules and runs the API smoke tests with pytest.
+
+## Temporary interactive web preview
+
+1. Open **Actions** and select **Temporary MovieFinder web preview**.
+2. Select **Run workflow** and choose a duration from 5 to 30 minutes.
+3. Open the completed startup step or the workflow run summary to find the temporary `trycloudflare.com` URL.
+4. Open the URL in a browser to test the current web interface. Cancel the workflow to stop it early.
+
+**Security note:** this quick tunnel creates a public URL with no login. Anyone who has the URL can use the preview while it is running. Do not enter private information, and do not use this workflow with secrets or private data. The runner and public URL disappear when the workflow ends.
+
 ## Repository structure
 
 ```text
