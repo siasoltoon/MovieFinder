@@ -37,3 +37,40 @@ def test_files_endpoint_rejects_invalid_identifier():
     assert response.status_code == 200
     assert response.json()["files"] == []
     assert response.json()["error"]
+
+
+class MetadataResponse:
+    def __init__(self, data):
+        self.data = data
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self.data
+
+
+def test_archive_download_links_require_an_open_license(monkeypatch):
+    metadata = {
+        "metadata": {"licenseurl": "https://creativecommons.org/licenses/by/4.0/"},
+        "files": [
+            {"name": "allowed.mp4", "size": "100", "format": "MPEG4"},
+            {"name": "unknown-rights.mkv", "size": "200", "format": "Matroska"},
+        ],
+    }
+    monkeypatch.setattr(movie_app.SESSION, "get", lambda *args, **kwargs: MetadataResponse(metadata))
+    files = movie_app.get_public_files("public-item")
+    assert files[0]["download_allowed"] is True
+    assert files[0]["url"].startswith("https://archive.org/download/")
+    assert files[1]["download_allowed"] is True
+
+
+def test_archive_files_without_license_do_not_expose_direct_urls(monkeypatch):
+    metadata = {
+        "metadata": {},
+        "files": [{"name": "unknown-rights.mp4", "size": "100", "format": "MPEG4"}],
+    }
+    monkeypatch.setattr(movie_app.SESSION, "get", lambda *args, **kwargs: MetadataResponse(metadata))
+    files = movie_app.get_public_files("public-item")
+    assert files[0]["download_allowed"] is False
+    assert "url" not in files[0]
