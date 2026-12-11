@@ -12,12 +12,14 @@ Current metadata providers:
 - **TMDB** — optional metadata provider; configure `TMDB_API_KEY`.
 - **Brave Search** — optional broad web discovery provider; configure `BRAVE_SEARCH_API_KEY`.
 
+The six highest-ranked web pages per search are optionally fetched with short timeouts and a 1 MB response cap. The extractor reads HTML title/description, Open Graph fields, JSON-LD metadata, and simple technical hints (resolution, codec, file size, language, subtitles, and edition). It rejects private/local IP destinations, unsafe redirects, non-HTML content, and oversized pages. Extraction is best-effort; unavailable pages remain listed as source links.
+
 The web discovery result includes cautious labels:
 - Access model: `possibly_free`, `subscription_or_paid`, or `unknown`.
 - Version claim: `uncensored_claim`, `censored_claim`, or `unknown`.
 - Evidence text explaining which snippet terms triggered the label.
 
-These are discovery hints, not verified facts. A search snippet cannot prove a site is free, that a file is actually uncensored, or that a download is authorized. The user must be shown the source page and evidence. Direct media-file URLs are currently extracted only from Internet Archive public metadata.
+These are discovery hints, not verified facts. A search snippet cannot prove a site is free, that a file is actually uncensored, or that a download is authorized. The user must be shown the source page and evidence. Direct media-file URLs are currently extracted only from Internet Archive public metadata when an explicit allowlisted open licence/public-domain marker is present (CC0, Public Domain Mark, CC BY, or CC BY-SA). Items without a recognized licence can still be inspected, but their direct file URLs are withheld.
 
 ## Important limits
 
