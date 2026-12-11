@@ -43,10 +43,10 @@
 - هیچ‌گاه API key، token، فایل .env یا اطلاعات شخصی در مخزن عمومی commit نشود.
 
 ## آخرین مرحله ثبت‌شده
-- آخرین Commit تأییدشده با CI: `b9a22a7281683b1c25efa67fee36cb47bccb4891`.
+- آخرین Commit تأییدشده با CI: `57e3145616e232c34cf54339f5b712c9e2c46c0e`.
 - چندمنبعی‌سازی اولیه: adapterهای Internet Archive، TVmaze، TMDB اختیاری و Brave اختیاری اضافه شده‌اند.
 - رابط وب به aggregator چندمنبعی متصل شده است.
-- GitHub Actions CI در Run شماره 19 روی Commit `b9a22a7281683b1c25efa67fee36cb47bccb4891` موفق شد: 9 تست passed و compileall موفق بود.
+- GitHub Actions CI در Run شماره 20 روی Commit `57e3145616e232c34cf54339f5b712c9e2c46c0e` موفق شد: 9 تست passed و compileall موفق بود.
 - یک هشدار deprecation از Starlette درباره httpx گزارش شد؛ فعلاً مانع موفقیت تست‌ها نیست و در مرحله نگهداری باید بررسی شود.
 - Secrets اختیاری `TMDB_API_KEY` و `BRAVE_SEARCH_API_KEY` به workflow جست‌وجو و preview متصل شده‌اند. مقدار این secrets هنوز باید توسط مالک مخزن در GitHub تنظیم شود تا این دو provider واقعاً داده برگردانند.
 
