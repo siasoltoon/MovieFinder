@@ -95,7 +95,7 @@ def test_rejects_oversized_content(monkeypatch):
 
 def test_respects_robots_txt_disallow_rules(monkeypatch):
     public_dns(monkeypatch)
-    robots = b"User-agent: *\\nDisallow: /blocked\\n"
+    robots = b"User-agent: *\nDisallow: /blocked\n"
     session = FakeSession([
         FakeResponse(status=200, headers={"Content-Type": "text/plain"}, body=robots)
     ])
