@@ -30,3 +30,30 @@ def test_iranian_catalog_domains_are_configured():
     assert "filimo.com" in sources.IRANIAN_CATALOG_DOMAINS
     assert "filmnet.ir" in sources.IRANIAN_CATALOG_DOMAINS
     assert "telewebion.com" in sources.IRANIAN_CATALOG_DOMAINS
+
+
+def test_web_result_classification_is_conservative():
+    result = sources._classify_web_result(
+        "https://example.test/title",
+        "Example uncut edition",
+        "Watch free online",
+    )
+    assert result["access_model"] == "possibly_free"
+    assert result["version_status"] == "uncensored_claim"
+    assert len(result["evidence"]) == 2
+
+
+def test_unknown_web_result_is_not_assumed_free_or_uncensored():
+    result = sources._classify_web_result(
+        "https://example.test/title", "Example", "Details about the film"
+    )
+    assert result["access_model"] == "unknown"
+    assert result["version_status"] == "unknown"
+
+
+def test_web_discovery_searches_broad_web_not_only_fixed_domains():
+    queries = sources._web_queries("The Matrix")
+    assert len(queries) >= 4
+    assert any("where to watch" in query for query, _ in queries)
+    assert any("فیلم" in query for query, _ in queries)
+    assert all("site:" not in query for query, _ in queries)
